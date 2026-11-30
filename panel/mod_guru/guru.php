@@ -1,5 +1,6 @@
 <?php
 defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!');
+$guru_total = (int) mysqli_fetch_row(mysqli_query($koneksi, "SELECT COUNT(*) FROM pengawas WHERE level='guru'"))[0];
 ?>
 <div class='row'>
     <div class='col-md-8'>
@@ -8,6 +9,9 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                 <h3 class='box-title'>Manajemen Guru</h3>
                 <div class='box-tools pull-right '>
                     <a href='?pg=importguru' class='btn btn-sm btn-flat btn-success'><i class='fa fa-upload'></i> Import Guru</a>
+                    <?php if ($guru_total > 0) : ?>
+                        <button type='button' id='btnhapussemuaguru' class='btn btn-sm btn-flat bg-maroon'><i class='fa fa-trash'></i> Hapus Semua</button>
+                    <?php endif; ?>
                 </div>
             </div><!-- /.box-header -->
             <div class='box-body'>
@@ -223,3 +227,109 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
         <?php endif ?>
     </div>
 </div>
+
+<?php if ($guru_total > 0) : ?>
+    <div class='modal fade' id='modalhapussemuaguru' tabindex='-1' role='dialog'>
+        <div class='modal-dialog' role='document'>
+            <div class='modal-content'>
+                <div class='modal-header bg-maroon'>
+                    <button type='button' class='close' data-dismiss='modal' aria-label='Close'><span aria-hidden='true'>&times;</span></button>
+                    <h4 class='modal-title'><i class='fa fa-exclamation-triangle'></i> Hapus Semua Akun Guru</h4>
+                </div>
+                <div class='modal-body'>
+                    <p>Anda akan menghapus <strong><?= $guru_total ?> akun guru</strong> sekaligus.<br />
+                        Akun dengan level <code>admin</code> dan <code>pengawas</code> <strong>tidak</strong> ikut terhapus.</p>
+                    <div class='callout callout-warning' id='infohapusguru'>
+                        <i class='fa fa-spinner fa-spin'></i> memeriksa data terkait&hellip;
+                    </div>
+                    <div class='form-group'>
+                        <label>Password akun Anda</label>
+                        <input type='password' id='passhapusguru' class='form-control' placeholder='Masukkan password untuk konfirmasi' autocomplete='new-password' />
+                    </div>
+                </div>
+                <div class='modal-footer'>
+                    <button type='button' class='btn btn-default' data-dismiss='modal'>Batal</button>
+                    <button type='button' id='konfirmasihapussemuaguru' class='btn bg-maroon' disabled='disabled'><i class='fa fa-trash'></i> Hapus Semua</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(function() {
+            $('#btnhapussemuaguru').click(function() {
+                $('#passhapusguru').val('');
+                $('#konfirmasihapussemuaguru').prop('disabled', true);
+                $('#infohapusguru').html("<i class='fa fa-spinner fa-spin'></i> memeriksa data terkait&hellip;");
+                $('#modalhapussemuaguru').modal('show');
+
+                $.ajax({
+                    url: 'mod_guru/crud_guru.php?pg=cek_hapus_semua',
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.status != 'ok') {
+                            $('#infohapusguru').html("<i class='fa fa-warning'></i> " + res.message);
+                            return;
+                        }
+                        var pakai = [];
+                        $.each(res.referensi, function(i, r) {
+                            if (r.jumlah > 0) pakai.push(r.label + ' (' + r.jumlah + ')');
+                        });
+                        var html = "<i class='fa fa-info-circle'></i> ";
+                        if (pakai.length == 0) {
+                            html += "Tidak ada data mapel/materi/tugas/ujian yang terkait akun guru ini. Aman dihapus.";
+                        } else {
+                            html += "Data berikut masih terkait dan akan menjadi <strong>orphan</strong> setelah guru dihapus: " + pakai.join(', ') + ".";
+                        }
+                        $('#infohapusguru').html(html);
+                    },
+                    error: function() {
+                        $('#infohapusguru').html("<i class='fa fa-warning'></i> gagal memeriksa data terkait");
+                    }
+                });
+            });
+
+            $('#passhapusguru').on('input', function() {
+                $('#konfirmasihapussemuaguru').prop('disabled', $(this).val() == '');
+            });
+
+            $('#konfirmasihapussemuaguru').click(function() {
+                var btn = $(this);
+                btn.prop('disabled', true).html("<i class='fa fa-spinner fa-spin'></i> Menghapus...");
+                $.ajax({
+                    url: 'mod_guru/crud_guru.php?pg=hapus_semua',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: { password: $('#passhapusguru').val() },
+                    success: function(res) {
+                        if (res.status == 'ok') {
+                            $('#modalhapussemuaguru').modal('hide');
+                            swal({
+                                title: 'Berhasil',
+                                text: res.message,
+                                type: 'success'
+                            }).then(function() {
+                                location.href = '?pg=guru';
+                            });
+                        } else {
+                            btn.prop('disabled', false).html("<i class='fa fa-trash'></i> Hapus Semua");
+                            iziToast.error({
+                                title: 'Gagal!',
+                                message: res.message,
+                                position: 'topRight'
+                            });
+                        }
+                    },
+                    error: function() {
+                        btn.prop('disabled', false).html("<i class='fa fa-trash'></i> Hapus Semua");
+                        iziToast.error({
+                            title: 'Gagal!',
+                            message: 'terjadi kesalahan pada server',
+                            position: 'topRight'
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+<?php endif; ?>

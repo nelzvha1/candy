@@ -11,8 +11,12 @@ function &backup_tables($host, $user, $pass, $name, $tables = '*')
 		"\n  HOST: {$host}" .
 		"\n  DATABASE: {$name}" .
 		"\n  TABLES: {$tables}" .
-		"\n  ---------------------------------------------------------------*/\n";
-	$con = mysqli_connect($host, $user, $pass);
+		"\n  ---------------------------------------------------------------*/\n" .
+		"SET SESSION sql_mode = '';\n";
+	$con = mysqli_connect($host, $user, $pass, '', isset($GLOBALS['port']) ? $GLOBALS['port'] : null);
+	if (!$con) {
+		return null;
+	}
 	mysqli_select_db($con, $name);
 	mysqli_query($con,  "SET NAMES `utf8` COLLATE `utf8_general_ci`"); // Unicode
 
@@ -66,23 +70,44 @@ function &backup_tables($host, $user, $pass, $name, $tables = '*')
 	return $data;
 }
 
-if (!file_exists('backup')) {
-	mkdir('backup', 0777, true);
+$dirbackup = 'backup_soal';
+if (!file_exists($dirbackup)) {
+	mkdir($dirbackup, 0777, true);
 }
 
 $tabel = "*";
-$backup_file = 'backup_soal/candycbt_' . time() . '.sql';
+$backup_file = $dirbackup . '/candycbt_' . time() . '.sql';
 $mybackup = backup_tables($host, $user, $pass, $debe, $tabel);
+
+if ($mybackup === null) : ?>
+	<div class="alert alert-danger alert-dismissable">
+		<button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+		Gagal backup: tidak bisa terhubung ke database <strong><?= $debe ?></strong>
+		(<?= $host ?><?= isset($port) ? ':' . $port : '' ?>).<br />
+		Pastikan MySQL berjalan dan konfigurasi di <code>config/config.database.php</code> benar.
+	</div>
+<?php return;
+endif;
 
 // save to file
 $handle = fopen($backup_file, 'w+');
+if ($handle === false) : ?>
+	<div class="alert alert-danger alert-dismissable">
+		<button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+		Gagal backup: folder <code><?= $dirbackup ?></code> tidak bisa ditulis.<br />
+		Periksa izin akses folder tersebut.
+	</div>
+<?php return;
+endif;
+
 fwrite($handle, $mybackup);
 fclose($handle);
 
+$ukuran = filesize($backup_file);
 ?>
 <div class="alert alert-success alert-dismissable">
 	<button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-	Database <?= $tabel; ?> telah di Backup<br />
+	Database <?= $tabel; ?> telah di Backup (<?= number_format($ukuran / 1024, 1) ?> KB)<br />
 	silahkan untuk mendownload database klik
 	<a href="mod_setting/<?= $backup_file ?>"><button class="btn btn-danger"> download database</button></a>
 </div>

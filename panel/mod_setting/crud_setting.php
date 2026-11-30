@@ -122,6 +122,11 @@ if ($pg == 'setting_clear') {
     }
 }
 if ($pg == 'setting_restore') {
+    $rest_dir = 'backup_restore/';
+    if (!is_dir($rest_dir)) {
+        mkdir($rest_dir, 0777, true);
+    }
+
     function restore($file)
     {
         require("../../config/config.database.php");
@@ -131,35 +136,39 @@ if ($pg == 'setting_restore') {
         $tmp_file    = $file['tmp_name'];
 
         if ($nama_file == "") {
-            echo "Fatal Error";
-        } else {
-            $alamatfile    = $rest_dir . $nama_file;
-            $templine    = array();
+            return false;
+        }
+        $alamatfile    = $rest_dir . basename($nama_file);
+        $templine    = array();
 
-            if (move_uploaded_file($tmp_file, $alamatfile)) {
+        if (!move_uploaded_file($tmp_file, $alamatfile)) {
+            return false;
+        }
 
-                $templine    = '';
+        $templine    = '';
+        $lines    = file($alamatfile);
+        $gagal = 0;
 
-                $lines    = file($alamatfile);
+        foreach ($lines as $line) {
+            if (substr($line, 0, 2) == '--' || $line == '')
+                continue;
 
-                foreach ($lines as $line) {
-                    if (substr($line, 0, 2) == '--' || $line == '')
-                        continue;
+            $templine .= $line;
 
-                    $templine .= $line;
-
-                    if (substr(trim($line), -1, 1) == ';') {
-                        mysqli_query($koneksi, $templine);
-                        $templine = '';
-                    }
+            if (substr(trim($line), -1, 1) == ';') {
+                if (!mysqli_query($koneksi, $templine)) {
+                    $gagal++;
                 }
-            } else {
-                echo "Proses upload gagal, kode error = " . $file['error'];
+                $templine = '';
             }
         }
+
+        return $gagal === 0;
     }
-    restore($_FILES['datafile']);
-    if (isset($_FILES['datafile'])) {
+
+    if (restore($_FILES['datafile'])) {
         echo "data berhasil di restore";
+    } else {
+        echo "restore gagal, periksa file .sql dan koneksi database";
     }
 }

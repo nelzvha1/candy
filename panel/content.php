@@ -73,6 +73,10 @@
     <?php
     cek_session_admin(); ?>
     <?php include 'mod_guru/import.php'; ?>
+<?php elseif ($pg == 'importpengawas') : ?>
+    <?php
+    cek_session_admin(); ?>
+    <?php include 'mod_user/import.php'; ?>
 <?php elseif ($pg == 'filependukung') : ?>
     <div class='box box-solid'>
         <div class='box-header with-border'>
@@ -152,6 +156,9 @@
             <div class='box box-solid'>
                 <div class='box-header with-border'>
                     <h3 class='box-title'><i class="fas fa-users-cog    "></i> Manajemen Pengawas</h3>
+                    <div class='box-tools pull-right '>
+                        <a href='?pg=importpengawas' class='btn btn-sm btn-flat btn-success'><i class='fa fa-upload'></i> Import Pengawas</a>
+                    </div>
                 </div><!-- /.box-header -->
                 <div class='box-body'>
                     <div class='table-responsive'>

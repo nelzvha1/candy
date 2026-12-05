@@ -1,0 +1,21 @@
+--- a/panel/mod_status/statussiswa.php
++++ b/panel/mod_status/statussiswa.php
+@@ -12,6 +12,8 @@
+ $tglsekarang = date('Y-m-d');
+ if ($pengawas['level'] == 'pengawas') {
+ 	$nilaiq = mysqli_query($koneksi, "SELECT *  FROM nilai  s LEFT JOIN ujian c ON s.id_ujian=c.id_ujian  JOIN siswa b ON b.id_siswa=s.id_siswa where c.status='1' and s.id_siswa<>'' and b.ruang='$_SESSION[ruang]' GROUP by s.id_nilai DESC");
++} elseif ($pengawas['level'] == 'admin') {
++	$nilaiq = mysqli_query($koneksi, "SELECT *  FROM nilai  s LEFT JOIN ujian c ON s.id_ujian=c.id_ujian  where c.status='1' and s.id_siswa<>'' GROUP by s.id_nilai DESC");
+ } else {
+ 	$nilaiq = mysqli_query($koneksi, "SELECT *  FROM nilai  s LEFT JOIN ujian c ON s.id_ujian=c.id_ujian  where c.status='1' and s.id_siswa<>'' and c.id_guru='$_SESSION[id_pengawas]' GROUP by s.id_nilai DESC");
+ }
+@@ -22,7 +24,8 @@
+ 		$no++;
+ 		$ket = '';
+ 		$lama = $jawaban = $skor = '--';
+-		$siswa = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM siswa WHERE id_siswa='$nilai[id_siswa]' and ruang='$_SESSION[ruang]'"));
++		$ruangq = ($pengawas['level'] == 'pengawas') ? " and ruang='$_SESSION[ruang]'" : '';
++		$siswa = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM siswa WHERE id_siswa='$nilai[id_siswa]' $ruangq"));
+ 		$kelas = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM kelas WHERE id_kelas='$siswa[id_kelas]'"));
+ 		$mapel = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM mapel WHERE id_mapel='$nilai[id_mapel]'"));
+ 		$nilaiQ = mysqli_query($koneksi, "SELECT * FROM nilai WHERE id_siswa='$siswa[id_siswa]'");

@@ -46,6 +46,8 @@
     <?php include "mod_status/status_peserta.php"; ?>
 <?php elseif ($pg == 'kartu') : ?>
     <?php include 'mod_kartu/kartu.php'; ?>
+<?php elseif ($pg == 'kartumeja') : ?>
+    <?php include 'mod_kartu/kartu_meja.php'; ?>
 <?php elseif ($pg == 'absen') : ?>
     <?php include 'mod_absen/absen.php'; ?>
 <?php elseif ($pg == 'rekapabsen') : ?>

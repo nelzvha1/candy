@@ -282,6 +282,7 @@ endif;
 							<ul class='treeview-menu'>
 								<li><a href='?pg=absen'><i class='fas fa-angle-double-right fa-fw'></i> <span> Daftar Hadir</span></a></li>
 								<li><a href='?pg=kartu'><i class='fas fa-angle-double-right fa-fw'></i> <span> Cetak Kartu</span></a></li>
+								<li><a href='?pg=kartumeja'><i class='fas fa-angle-double-right fa-fw'></i> <span> Cetak Kartu Meja</span></a></li>
 								<li><a href='?pg=berita'><i class='fas fa-angle-double-right fa-fw'></i> <span> Berita Acara</span></a></li>
 							</ul>
 						</li>
@@ -434,6 +435,10 @@ endif;
 
 		function printkartu(idkelas, judul) {
 			$('#loadframe').attr('src', 'mod_kartu/print_kartu.php?id_kelas=' + idkelas);
+		}
+
+		function printkartumeja(idkelas, judul) {
+			$('#loadframe').attr('src', 'mod_kartu/print_kartu_meja.php?id_kelas=' + idkelas);
 		}
 
 		function iCheckform() {

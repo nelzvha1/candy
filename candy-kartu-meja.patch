@@ -1,0 +1,276 @@
+From 71980a06b9a661fbed2e5ba1951b3be9277304d7 Mon Sep 17 00:00:00 2001
+From: Luna <luna@muse.local>
+Date: Sat, 5 Dec 2026 14:03:33 +0700
+Subject: [PATCH] Tambah menu Cetak Kartu Meja di panel admin
+
+- Menu baru 'Cetak Kartu Meja' di grup Cetak (panel/index.php), di bawah Cetak Kartu
+- Halaman baru panel/mod_kartu/kartu_meja.php (pg=kartumeja), desain sama dengan Cetak Kartu
+- File cetak baru panel/mod_kartu/print_kartu_meja.php: desain sama dengan print_kartu.php, tapi baris Username dan Password dihilangkan (rowspan foto disesuaikan 8 -> 6)
+- Routing pg=kartumeja ditambahkan di panel/content.php
+- Fungsi JS printkartumeja() ditambahkan di panel/index.php
+---
+ panel/content.php                    |   2 +
+ panel/index.php                      |   5 +
+ panel/mod_kartu/kartu_meja.php       |  67 +++++++++++++
+ panel/mod_kartu/print_kartu_meja.php | 137 +++++++++++++++++++++++++++
+ 4 files changed, 211 insertions(+)
+ create mode 100644 panel/mod_kartu/kartu_meja.php
+ create mode 100644 panel/mod_kartu/print_kartu_meja.php
+
+diff --git a/panel/content.php b/panel/content.php
+index 8f89423..c98b204 100644
+--- a/panel/content.php
++++ b/panel/content.php
+@@ -46,6 +46,8 @@
+     <?php include "mod_status/status_peserta.php"; ?>
+ <?php elseif ($pg == 'kartu') : ?>
+     <?php include 'mod_kartu/kartu.php'; ?>
++<?php elseif ($pg == 'kartumeja') : ?>
++    <?php include 'mod_kartu/kartu_meja.php'; ?>
+ <?php elseif ($pg == 'absen') : ?>
+     <?php include 'mod_absen/absen.php'; ?>
+ <?php elseif ($pg == 'rekapabsen') : ?>
+diff --git a/panel/index.php b/panel/index.php
+index d2e99c5..d138c99 100644
+--- a/panel/index.php
++++ b/panel/index.php
+@@ -282,6 +282,7 @@ endif;
+ 							<ul class='treeview-menu'>
+ 								<li><a href='?pg=absen'><i class='fas fa-angle-double-right fa-fw'></i> <span> Daftar Hadir</span></a></li>
+ 								<li><a href='?pg=kartu'><i class='fas fa-angle-double-right fa-fw'></i> <span> Cetak Kartu</span></a></li>
++								<li><a href='?pg=kartumeja'><i class='fas fa-angle-double-right fa-fw'></i> <span> Cetak Kartu Meja</span></a></li>
+ 								<li><a href='?pg=berita'><i class='fas fa-angle-double-right fa-fw'></i> <span> Berita Acara</span></a></li>
+ 							</ul>
+ 						</li>
+@@ -436,6 +437,10 @@ endif;
+ 			$('#loadframe').attr('src', 'mod_kartu/print_kartu.php?id_kelas=' + idkelas);
+ 		}
+ 
++		function printkartumeja(idkelas, judul) {
++			$('#loadframe').attr('src', 'mod_kartu/print_kartu_meja.php?id_kelas=' + idkelas);
++		}
++
+ 		function iCheckform() {
+ 			$('input[type=checkbox].flat-check, input[type=radio].flat-check').iCheck({
+ 				checkboxClass: 'icheckbox_square-green',
+diff --git a/panel/mod_kartu/kartu_meja.php b/panel/mod_kartu/kartu_meja.php
+new file mode 100644
+index 0000000..37a31bd
+--- /dev/null
++++ b/panel/mod_kartu/kartu_meja.php
+@@ -0,0 +1,67 @@
++<?php
++defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!');
++?>
++<div class='row'>
++    <div class='col-md-3'></div>
++    <div class='col-md-6'>
++        <div class='box box-solid'>
++            <div class='box-header with-border'>
++                <h3 class='box-title'>Kartu Meja Peserta Ujian</h3>
++                <div class='box-tools pull-right '>
++                    <button class='btn btn-sm btn-flat btn-success' onclick="frames['frameresult'].print()"><i class='fa fa-print'></i> Print</button>
++                    <!-- <button class='btn btn-sm btn-flat btn-success' onclick="frames['frameresult2'].print()"><i class='fa fa-print'></i> Print 2</button>
++                    <button class='btn btn-sm btn-flat btn-success' onclick="frames['frameresult3'].print()"><i class='fa fa-print'></i> Print 3</button> -->
++                    <a href='?pg=siswa' class='btn btn-sm bg-maroon' title='Batal'><i class='fa fa-times'></i></a>
++                </div>
++            </div><!-- /.box-header -->
++            <div class='box-body'>
++                <?= $info ?>
++                <div class='form-group'>
++                    <label>Header Kartu</label>
++                    <textarea id='headerkartu' class='form-control' onchange='kirim_form();' rows='3'><?= $setting['header_kartu'] ?></textarea>
++                </div>
++                <div class='form-group'>
++                    <label>Kelas</label>
++                    <div class='row'>
++                        <div class='col-xs-4'>
++                            <?php
++                            $total = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM kelas"));
++                            $limit = number_format($total / 3, 0, '', '');
++                            $limit2 = number_format($limit * 2, 0, '', '');
++                            $sql_kelas = mysqli_query($koneksi, "SELECT * FROM kelas ORDER BY nama ASC LIMIT 0,$limit");
++                            ?>
++                            <?php while ($kelas = mysqli_fetch_array($sql_kelas)) : ?>
++                                <div class='radio'>
++                                    <label><input type='radio' name='idk' value="<?= $kelas['id_kelas'] ?>" onclick="printkartumeja('<?= $kelas[0] ?>')" /> <?= $kelas['nama'] ?></label>
++                                </div>
++                            <?php endwhile ?>
++                        </div>
++                        <div class='col-xs-4'>
++                            <?php
++                            $sql_kelas = mysqli_query($koneksi, "SELECT * FROM kelas ORDER BY nama ASC LIMIT $limit,$limit");
++                            ?>
++                            <?php while ($kelas = mysqli_fetch_array($sql_kelas)) : ?>
++                                <div class='radio'>
++                                    <label><input type='radio' name='idk' value="<?= $kelas['id_kelas'] ?>" onclick="printkartumeja('<?= $kelas[0] ?>')" /> <?= $kelas['nama'] ?></label>
++                                </div>
++                            <?php endwhile ?>
++                        </div>
++                        <div class='col-xs-4'>
++                            <?php
++                            $sql_kelas = mysqli_query($koneksi, "SELECT * FROM kelas ORDER BY nama ASC LIMIT $limit2,$total");
++                            ?>
++                            <?php while ($kelas = mysqli_fetch_array($sql_kelas)) : ?>
++                                <div class='radio'>
++                                    <label><input type='radio' name='idk' value="<?= $kelas['id_kelas'] ?>" onclick="printkartumeja('<?= $kelas[0] ?>')" /> <?= $kelas['nama'] ?></label>
++                                </div>
++                            <?php endwhile ?>
++                        </div>
++                    </div>
++                </div>
++            </div><!-- /.box-body -->
++        </div><!-- /.box -->
++    </div>
++</div>
++<iframe id='loadframe' name='frameresult' src='mod_kartu/print_kartu_meja.php' style='display:none;'></iframe>
++<!-- <iframe id='loadframe2' name='frameresult2' src='mod_kartu/cetak_kartu.php' style='width:1000px;height:2000px'></iframe>
++<iframe id='loadframe3' name='frameresult3' src='mod_kartu/cetak_kartub.php' style='display:none;'></iframe> -->
+\ No newline at end of file
+diff --git a/panel/mod_kartu/print_kartu_meja.php b/panel/mod_kartu/print_kartu_meja.php
+new file mode 100644
+index 0000000..0ac7f51
+--- /dev/null
++++ b/panel/mod_kartu/print_kartu_meja.php
+@@ -0,0 +1,137 @@
++<style type="text/css">
++    .ttd {
++        position: absolute;
++        z-index: -1;
++    }
++</style>
++<?php
++require("../../config/config.default.php");
++require("../../config/config.function.php");
++require("../../config/functions.crud.php");
++(isset($_SESSION['id_pengawas'])) ? $id_pengawas = $_SESSION['id_pengawas'] : $id_pengawas = 0;
++($id_pengawas == 0) ? header('location:index.php') : null;
++$id_kelas = @$_GET['id_kelas'];
++if (date('m') >= 7 and date('m') <= 12) {
++    $ajaran = date('Y') . "/" . (date('Y') + 1);
++} elseif (date('m') >= 1 and date('m') <= 6) {
++    $ajaran = (date('Y') - 1) . "/" . date('Y');
++}
++$kelas = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM kelas WHERE id_kelas='$id_kelas'"));
++?>
++<style>
++    * {
++        font-size: x-small;
++    }
++
++    .box {
++        border: 1px solid #000;
++        width: 100%;
++        height: 150px;
++    }
++
++    .ukuran {
++        font-size: 15px;
++    }
++
++    .ukuran2 {
++        font-size: 12px;
++    }
++
++    .user {
++        font-size: 15px;
++    }
++</style>
++
++<table width='100%' align='center' cellpadding='10'>
++    <tr>
++        <?php $siswaQ = mysqli_query($koneksi, "SELECT * FROM siswa WHERE id_kelas='$id_kelas' ORDER BY nama ASC"); ?>
++        <?php while ($siswa = mysqli_fetch_array($siswaQ)) : ?>
++            <?php
++            $nopeserta = $siswa['no_peserta'];
++            $no++;
++            ?>
++            <td width='50%'>
++                <div style='width:10.4cm;border:1px solid #666;'>
++                    <table style="text-align:center; width:100%">
++                        <tr>
++                            <td style="text-align:left; vertical-align:top">
++
++                                <img src='../../foto/logo_tut.svg' height='60px'>
++                            </td>
++                            <td style="text-align:center">
++                                <!-- <b>
++									KARTU PESERTA UJIAN<br>
++									<?= strtoupper($setting['nama_ujian']) ?><BR>
++									TAHUN PELAJARAN <?= $ajaran ?>
++								</b> -->
++                                <b class="ukuran">
++                                    <?= strtoupper($setting['header_kartu']) ?><BR>
++                                    <?= strtoupper($setting['sekolah']) ?><BR>
++                                    TAHUN PELAJARAN <?= $ajaran ?>
++                                </b>
++                            </td>
++                            <td style="text-align:right; vertical-align:top">
++                                <img src="../../<?= $setting['logo'] ?>" height='60px' />
++                            </td>
++                        </tr>
++                    </table>
++                    <hr>
++                    <table style="text-align:left; width:100%">
++                        <tr>
++                            <td style="text-align:center; vertical-align:top; width:100px" rowspan="6">
++                                <?php
++                                if ($siswa['foto'] <> '') {
++                                    if (!file_exists("../../foto/fotosiswa/$siswa[foto]")) {
++                                        echo "<img src='$homeurl/dist/img/avatar_default.png' class='img'  style='max-width:60px' alt='+'>";
++                                    } else {
++                                        echo "<img src='$homeurl/foto/fotosiswa/$siswa[foto]' class='img'  style='max-width:60px' >";
++                                    }
++                                } else {
++                                    echo "<img src='$homeurl/dist/img/foto.svg' class='img'  style='max-width:60px' alt='+'>";
++                                }
++
++                                ?>
++                            </td>
++                        </tr>
++                        <tr>
++                            <td class="ukuran" valign='top' width="30%">No Peserta</td>
++                            <td class="ukuran" valign='top'>: <?= $siswa['no_peserta'] ?></td>
++                        </tr>
++                        <tr>
++                            <td class="ukuran" valign='top'>Nama</td>
++                            <td class="ukuran2" valign='top'>: <?= $siswa['nama'] ?></td>
++                        </tr>
++                        <tr>
++                            <td class="ukuran" valign='top'>Kelas / Sesi Ujian</td>
++                            <td class="ukuran" valign='top'>: <?= $kelas['nama'] ?> / Sesi <?= $siswa['sesi'] ?></td>
++                        </tr>
++                        <tr>
++                            <td class="ukuran" valign='top'>Ruang</td>
++                            <td class="ukuran" valign='top'>: <?= $siswa['ruang'] ?>
++                                <div style="padding-top: 12px; padding-left: 49px;" class="ttd"><img src='<?php echo '../../dist/img/ttd.png' . '?date=' . time(); ?> ?>' height='40px'></div>
++                            </td>
++                        </tr>
++
++                        <tr>
++                            <td valign='top'></td>
++                            <td class="ukuran2" valign='top' align='center'>
++                                Kepala Sekolah<br><br>
++                                <br>
++                                <b><?= $setting['kepsek'] ?></b><br>
++                                <b>NIP. <?= $setting['nip'] ?></b>
++
++                            </td>
++                        </tr>
++                    </table>
++                </div>
++                <?php if (($no % 8) == 0) : ?>
++                    <div style='page-break-before:always;'></div>
++                <?php endif; ?>
++            </td>
++            <?php if (($no % 2) == 0) : ?>
++    </tr>
++    <tr>
++    <?php endif; ?>
++<?php endwhile; ?>
++    </tr>
++</table>
+\ No newline at end of file
+-- 
+2.43.0
+
